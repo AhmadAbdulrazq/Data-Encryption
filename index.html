@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZeroOne Protocol (DES-01) — Sovereign Node Dashboard</title>
+    <style>
+        :root { --bg: #0a0e17; --card: #111827; --accent: #00f0ff; --green: #10b981; --purple: #8b5cf6; --text: #f3f4f6; }
+        body { font-family: 'Courier New', monospace; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; }
+        header { border-bottom: 1px solid #1f2937; padding-bottom: 15px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        h1 { color: var(--accent); font-size: 1.4rem; margin: 0; }
+        .badge { background: rgba(16, 185, 129, 0.15); color: var(--green); padding: 5px 12px; border-radius: 20px; font-size: 0.85rem; border: 1px solid var(--green); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: var(--card); border: 1px solid #1f2937; border-radius: 8px; padding: 18px; }
+        .card h3 { margin-top: 0; color: var(--accent); font-size: 1rem; }
+        .stat { font-size: 1.8rem; font-weight: bold; margin: 10px 0; }
+        button { background: var(--accent); color: #000; border: none; padding: 12px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; font-family: inherit; width: 100%; margin-top: 10px; }
+        button:hover { opacity: 0.9; }
+        button.secondary { background: var(--purple); color: #fff; }
+        .log { background: #05080f; border: 1px solid #1f2937; padding: 15px; border-radius: 8px; height: 220px; overflow-y: auto; font-size: 0.85rem; line-height: 1.6; }
+        .log-entry { margin-bottom: 6px; }
+        .c-cyan { color: var(--accent); } .c-green { color: var(--green); } .c-purple { color: var(--purple); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>ZEROONE PROTOCOL // DES-01</h1>
+            <small style="color:#9ca3af;">Post-Quantum Local Vault & Anti-AI Spoofing Node</small>
+        </div>
+        <span class="badge">● NODE ACTIVE (127.0.0.1)</span>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <h3>1. ORBITAL SHIELD</h3>
+            <div class="stat" id="trackersCount">142</div>
+            <small>Corporate Trackers Blocked</small>
+            <button onclick="simulateTraffic()">Intercept Outbound Packet</button>
+        </div>
+        <div class="card">
+            <h3>2. NEBULA SPOOFER</h3>
+            <div class="stat" id="chaffCount">89</div>
+            <small>Decoy Personas Dispatched</small>
+            <button onclick="dispatchChaff()">Inject Chaff Persona</button>
+        </div>
+        <div class="card">
+            <h3>3. DARK MATTER ($ENC)</h3>
+            <div class="stat" id="encBalance">240.00 ENC</div>
+            <small>80% User | 10% Burn | 10% Treasury</small>
+            <button class="secondary" onclick="settleBounty()">Approve ZKP Data Bounty (+80 ENC)</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>LIVE CRYPTOGRAPHIC TELEMETRY</h3>
+        <div class="log" id="terminal">
+            <div class="log-entry c-green">[INIT] Event Horizon Vault initialized (AES-256-GCM + ML-KEM ready).</div>
+            <div class="log-entry c-cyan">[SHIELD] Listening on localhost 127.0.0.1:8080...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let trackers = 142, chaff = 89, enc = 240;
+    const personas = [
+        "Reykjavik, IS | Marine Biology | Linux/Firefox",
+        "Sapporo, JP | Mechanical Watches | BSD/LibreWolf",
+        "Zurich, CH | Lattice Cryptography | Arch/Brave",
+        "Punta Arenas, CL | Glaciology | macOS/Safari"
+    ];
+
+    function log(msg, cls) {
+        const term = document.getElementById('terminal');
+        term.innerHTML += `<div class="log-entry ${cls}">${msg}</div>`;
+        term.scrollTop = term.scrollHeight;
+    }
+
+    function simulateTraffic() {
+        trackers += 3;
+        document.getElementById('trackersCount').innerText = trackers;
+        const hash = Math.random().toString(16).substring(2, 18);
+        log(`[ORBITAL SHIELD] Blocked canvas_fp & ad_id. Payload sealed -> ZK Hash: 0x${hash}...`, 'c-cyan');
+    }
+
+    function dispatchChaff() {
+        chaff += 1;
+        document.getElementById('chaffCount').innerText = chaff;
+        const p = personas[Math.floor(Math.random() * personas.length)];
+        log(`[NEBULA ENGINE] Poisoned AI profiler with decoy: { ${p} }`, 'c-purple');
+    }
+
+    function settleBounty() {
+        enc += 80;
+        document.getElementById('encBalance').innerText = enc.toFixed(2) + " ENC";
+        log(`[ENC_VAULT] ZKP Verified! 100 ENC Bounty settled -> +80 ENC to Stealth Wallet | 10 ENC Burned | 10 ENC Treasury.`, 'c-green');
+    }
+</script>
+</body>
+</html>
