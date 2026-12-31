@@ -2,39 +2,50 @@ name: Build DE Release
 
 on:
   push:
-    branches: [ master, main ]
-    tags: [ 'v*' ]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build Standalone Binary
-        run: cargo build --release
-      - name: Upload EXE Artifact
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust MSVC toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-msvc-${{ hashFiles('Cargo.lock') }}
+
+      - name: Check and test
+        run: |
+          cargo check --locked
+          cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Verify artifact exists
+        run: |
+          if (-not (Test-Path "target\release\data-encryption.exe")) {
+            throw "Missing target\release\data-encryption.exe"
+          }
+
+      - name: Upload Windows release binary
         uses: actions/upload-artifact@v4
         with:
-          name: data-encryption-windows
-          path: target/release/data-encryption.exe
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: pwsh
-        run: |
-          $hash = (Get-FileHash target/release/data-encryption.exe -Algorithm SHA256).Hash
-          $notes = @"
-          Data Encryption v1.0.0
-          License: Apache-2.0
-          Author: Ahmad Omar Saeed Abdelrazzaq
-          SHA-256: $hash
-
-          Native Windows executables can trigger AV/Norton heuristic scans. Verify the SHA-256 above and review the binary before execution.
-          "@
-          gh release create "$env:GITHUB_REF_NAME" target/release/data-encryption.exe --title "Data Encryption v1.0.0" --notes "$notes"
+          name: data-encryption-windows-msvc
+          path: target\release\data-encryption.exe
+          if-no-files-found: error
