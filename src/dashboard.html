@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DE // DATA ENCRYPTION v1.0.0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #000000;
+    color: #FFFFFF;
+    font-family: Consolas, "JetBrains Mono", monospace;
+    font-size: 13px;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .layout { display: grid; grid-template-columns: 210px 1fr; height: 100vh; }
+  .sidebar {
+    border-right: 1px solid #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+  }
+  .brand { border-bottom: 1px solid #FFFFFF; padding-bottom: 10px; margin-bottom: 12px; }
+  .brand h1 { font-size: 15px; letter-spacing: 1px; }
+  .brand span { font-size: 11px; opacity: 0.75; }
+  .nav button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #000000;
+    color: #FFFFFF;
+    border: 1px solid #f0f0f0;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .nav button.active, .nav button:hover { background: #FFFFFF; color: #000000; font-weight: bold; }
+  .status-box { border-top: 1px solid #FFFFFF; padding-top: 10px; font-size: 11px; line-height: 1.6; }
+  .main { padding: 16px; overflow-y: auto; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .card { border: 1px solid #FFFFFF; padding: 12px; margin-bottom: 12px; }
+  .card-title { font-size: 11px; opacity: 0.8; margin-bottom: 6px; text-transform: uppercase; }
+  .card-val { font-size: 18px; font-weight: bold; }
+  canvas { width: 100%; height: 260px; border: 1px solid #FFFFFF; background: #000000; display: block; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  input[type="text"], input[type="password"], input[type="number"] {
+    background: #000000;
+    color: #FFFFFF;
+    border: 1px solid #FFFFFF;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    flex: 1;
+    min-width: 180px;
+  }
+  .btn {
+    background: #f0f0f0;
+    color: #0a0a0a;
+    border: 1px solid #FFFFFF;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-ghost {
+    background: #141414;
+    color: #f0f0f0;
+    border: 1px solid #FFFFFF;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-ghost:hover { background: #f0f0f0; color: #0a0a0a; }
+  .log {
+    border: 1px solid #FFFFFF;
+    padding: 10px;
+    height: 135px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .toggle-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #333333;
+  }
+  .toggle-line > span { flex: 1 1 auto; min-width: 0; padding-right: 12px; overflow-wrap: anywhere; }
+  .toggle-line > button { flex: 0 0 auto; white-space: nowrap; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 150px minmax(0, 1fr); }
+    .main { padding: 10px; }
+    .grid-3 { grid-template-columns: 1fr; }
+  }
+  .drop-zone {
+    border: 1px dashed #FFFFFF;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .mono-addr { font-size: 11px; word-break: break-all; user-select: text; }
+  .badge-g { color: #00FF66; }
+  .badge-r { color: #FF3333; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <h1>DE // PROTOCOL</h1>
+        <span>v1.0.0 SOVEREIGN NODE</span>
+      </div>
+      <nav class="nav">
+        <button class="active" onclick="showTab('des', this)">[1] DES SHIELD</button>
+        <button onclick="showTab('vault', this)">[2] ZEROONE (.ZO)</button>
+        <button onclick="showTab('bounty', this)">[3] DATA BOUNTIES</button>
+        <button onclick="showTab('wallet', this)">[4] ENC &amp; MINING</button>
+        <button onclick="showTab('settings', this)">[5] SETTINGS</button>
+      </nav>
+    </div>
+    <div class="status-box" id="sideStatus">
+      PEERS: 1<br>
+      HEIGHT: 0<br>
+      DES: ACTIVE<br>
+      RPC: 127.0.0.1:9332
+    </div>
+  </aside>
+
+  <main class="main">
+    <section id="tab-des" class="tab active">
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">BLOCKED TRACKER DOMAINS</div>
+          <div class="card-val" id="statTrackers">0</div>
+        </div>
+        <div class="card">
+          <div class="card-title">BLOCKED TRACKER HITS TODAY</div>
+          <div class="card-val" id="statHits">0</div>
+        </div>
+        <div class="card">
+          <div class="card-title">ACTIVE CONNECTIONS</div>
+          <div class="card-val" id="statIntrusions">0</div>
+        </div>
+        <div class="card">
+          <div class="card-title" title="Admin adds system-wide hosts blocking. Standard mode always keeps internet online.">SHIELD STATUS</div>
+          <div class="card-val" id="statShield">STANDARD</div>
+        </div>
+        <div class="card">
+          <div class="card-title">DECOY RESPONSES SENT</div>
+          <div class="card-val" id="statDecoy">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">DES SECURITY ACTIVITY SCORE (OHLC SCORE / ACTIVITY VOLUME)</div>
+        <div class="row">
+          <button class="btn-ghost" onclick="setTimeframe(1)">1S</button>
+          <button class="btn-ghost" onclick="setTimeframe(5)">5S</button>
+          <button class="btn-ghost" onclick="setTimeframe(15)">15S</button>
+          <button class="btn-ghost" onclick="setTimeframe(60)">1M</button>
+          <button class="btn-ghost" onclick="zoomChart(1)">ZOOM +</button>
+          <button class="btn-ghost" onclick="zoomChart(-1)">ZOOM -</button>
+          <button class="btn-ghost" onclick="resetChart()">RESET</button>
+          <button class="btn-ghost" id="chartIndicatorBtn" onclick="toggleChartIndicator()">MA: OFF</button>
+          <button class="btn-ghost" id="chartPauseBtn" onclick="toggleChartPause()">PAUSE CHART</button>
+          <button class="btn-ghost" id="chartRefreshBtn" onclick="refreshChart()">REFRESH</button>
+        </div>
+        <div class="log" id="chartSourceLabel">WAITING FOR BACKEND DATA</div>
+        <canvas id="candleCanvas" width="820" height="260"></canvas>
+        <div id="chartTooltip" style="display:none;position:absolute;pointer-events:none;background:#000;border:1px solid #fff;color:#fff;padding:8px;font-size:11px;z-index:20;"></div>
+        <div class="row">
+          <button class="btn" onclick="sendCmd({cmd:'toggle_shield'})" id="btnShield">PAUSE MONITOR</button>
+          <button class="btn-ghost" onclick="restoreNetworkDefaults()">RESTORE NETWORK / PROXY DEFAULTS</button>
+          <button class="btn-ghost" id="scanSocketsBtn" onclick="scanSocketsNow()">SCAN SOCKETS NOW</button>
+          <button class="btn-ghost" onclick="sendCmd({cmd:'elevate_admin'})">ELEVATE FOR BOUNDED HOSTS FALLBACK</button>
+        </div>
+        <div class="log" id="decisionLog">No local sinkhole decisions recorded.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">LIVE PRIVACY &amp; TRACKER ACTIVITY</div>
+        <div class="log" id="eventLog"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">REAL FILE INSPECTOR (STREAMING SHA-256 + SHANNON ENTROPY)</div>
+        <div class="row">
+          <input type="text" id="scanFile" placeholder="Selected file path...">
+          <button class="btn-ghost" onclick="pickFile('scanFile')">BROWSE</button>
+          <button class="btn" onclick="scanFile()">INSPECT FILE</button>
+        </div>
+        <div class="log" id="scanLog">READY.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">THREAT &amp; PORT GUARD</div>
+        <div class="row">
+          <input type="text" id="threatFolder" placeholder="Folder or Downloads path...">
+          <button class="btn-ghost" onclick="scanThreatFolder()">SCAN FOLDER</button>
+          <button class="btn-ghost" onclick="scanDownloads()">SCAN DOWNLOADS</button>
+          <button class="btn" onclick="auditPorts()">AUDIT PORTS</button>
+        </div>
+        <div class="row">
+          <input type="number" id="blockPortValue" placeholder="Port to block">
+          <button class="btn-ghost" onclick="blockPort()">BLOCK PORT (ADMIN)</button>
+        </div>
+        <div class="log" id="threatLog">READY. DE complements Windows Defender; it does not replace kernel antivirus.</div>
+      </div>
+    </section>
+
+    <section id="tab-vault" class="tab">
+      <div class="card">
+        <div class="card-title">ZEROONE (.ZO) UNIVERSAL FILE LOCKER (XCHACHA20-POLY1305)</div>
+        <div class="drop-zone" onclick="pickFile('targetFile')">
+          CLICK TO SELECT ANY FILE (VIDEO, CODE, DB, PDF, .ZO)
+        </div>
+        <div class="row">
+          <input type="text" id="targetFile" placeholder="Selected file path...">
+          <input type="password" id="vaultPass" placeholder="Private vault key (min 4 chars)">
+        </div>
+        <div class="row">
+          <input type="text" id="payAddr" placeholder="Optional Pay-to-Unlock enc1... address">
+          <input type="number" id="payAmount" placeholder="Required ENC Bits">
+        </div>
+        <div class="row">
+          <button class="btn" onclick="lockZo()">LOCK TO .ZO</button>
+          <button class="btn-ghost" onclick="unlockZo()">UNLOCK .ZO</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">PROOF-OF-AUTHORSHIP (.ZO PROOF SIGNATURE)</div>
+        <div class="row">
+          <input type="text" id="proofFile" placeholder="File or .proof.zo path...">
+          <button class="btn-ghost" onclick="pickFile('proofFile')">BROWSE</button>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="signProof()">SIGN ARTIFACT (.PROOF.ZO)</button>
+          <button class="btn-ghost" onclick="verifyProof()">VERIFY SIGNATURE</button>
+        </div>
+      </div>
+      <div class="log" id="vaultLog">READY.</div>
+    </section>
+
+    <section id="tab-bounty" class="tab">
+      <div class="card">
+        <div class="card-title">ENTERPRISE ATOMIC DATA REQUESTS (HTLC ESCROW)</div>
+        <p style="font-size:12px; opacity:0.8; margin-bottom:10px;">
+          Zero-PII telemetry samples sealed with buyer public key. Approval is 100% manual.
+        </p>
+        <div class="row">
+          <input type="text" id="bountyArtifact" placeholder=".zo artifact path for utility claim...">
+          <button class="btn-ghost" onclick="pickFile('bountyArtifact')">BROWSE .ZO</button>
+          <button class="btn" onclick="createBounty()">CREATE BOUNTY</button>
+        </div>
+        <div id="bountyList"></div>
+      </div>
+    </section>
+
+    <section id="tab-wallet" class="tab">
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">BALANCE (ENC / BITS)</div>
+          <div class="card-val" id="balEnc">0.00000000 ENC</div>
+          <div style="font-size:11px; margin-top:4px;" id="balBits">0 Bits</div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">HASHRATE (H/s)</div>
+            <div class="card-val" id="hashRate">0 H/s</div>
+            <div style="font-size:11px; margin-top:4px;" id="minerLiveStatus">IDLE | 0 HASH ATTEMPTS</div>
+            <div class="row" style="margin-top:8px;">
+              <select id="minerPreset" onchange="applyMinerConfig()">
+                <option value="low">LOW</option>
+                <option value="balanced" selected>BALANCED</option>
+                <option value="max">MAX</option>
+                <option value="manual">MANUAL</option>
+              </select>
+              <input id="minerWorkerCap" type="number" min="1" max="8" value="4" onchange="applyMinerConfig()" title="Maximum PoW worker threads">
+              <button class="btn-ghost" onclick="applyMinerConfig()">APPLY</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">CURRENT DIFFICULTY</div>
+            <div class="card-val" id="currentDifficulty">6 leading zeros</div>
+          </div>
+          <div class="card">
+            <div class="card-title">TARGET</div>
+            <div class="card-val">300s / BLOCK</div>
+            <div style="font-size:11px; margin-top:4px;">5 minutes per block</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">SUPPLY (MINTED / BURNED)</div>
+          <div class="card-val" id="supInfo">0 / 0</div>
+          <div style="font-size:11px; margin-top:4px;">CAP: 21,000,000 ENC</div>
+        </div>
+        <div class="card">
+          <div class="card-title">BLOCK HEIGHT &amp; REWARD</div>
+          <div class="card-val" id="blkHeight">0</div>
+          <div style="font-size:11px; margin-top:4px;">50 ENC / Block · Halves Every 210,000 Blocks</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">SOVEREIGN ADDRESS &amp; RECOVERY SEED</div>
+        <div class="mono-addr" id="walletAddr">enc1...</div>
+        <div class="mono-addr" style="margin-top:6px; opacity:0.75;" id="walletSeed">seed words...</div>
+        <div class="log" id="walletLog">WALLET STATUS</div>
+        <div class="row">
+          <button class="btn" id="minerBtn" onclick="toggleMiner()">START MINER</button>
+          <button class="btn-ghost" onclick="copyAddress()">COPY ADDRESS</button>
+          <input type="text" id="recoverWords" placeholder="Enter your recovery words separated by spaces...">
+          <button class="btn-ghost" onclick="recoverWallet()">RESTORE</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">SEND ENC (AUTO-BURN: 10,000 BITS / 0.0001 ENC)</div>
+        <div class="row">
+          <input type="text" id="sendTo" placeholder="Recipient enc1... address">
+          <input type="number" id="sendBits" placeholder="Amount in Bits (e.g. 50000)">
+          <button class="btn" onclick="sendEnc()">BROADCAST TX</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">LEDGER &amp; ADDRESS EXPLORER</div>
+        <div class="row">
+          <input type="text" id="explorerQuery" placeholder="Paste enc1... address or block hash">
+          <button class="btn" onclick="exploreLedger()">INSPECT</button>
+          <button class="btn-ghost" onclick="exploreLedger('')">RECENT BLOCKS</button>
+        </div>
+        <div class="log" id="explorerLog">READY.</div>
+      </div>
+
+      <div class="log" id="chainLog">GENESIS READY.</div>
+    </section>
+
+    <section id="tab-settings" class="tab">
+      <div class="card">
+        <div class="card-title">SYSTEM DAEMON &amp; PROTECTION CONTROLS</div>
+        <div class="toggle-line">
+          <span>NEBULA STEALTH &amp; DECOY (ON by default)</span>
+          <button class="btn" id="nebulaStealthBtn" data-enabled="true" onclick="toggleNebulaStealth()">[ ON ]</button>
+        </div>
+        <div class="log" id="coverageLog">Blocked Trackers: 0 | Decoy Responses: 0 | Active Protection Coverage: Browsers, Apps &amp; Games</div>
+        <div class="toggle-line">
+          <span>Minimize to Tray on Close</span>
+          <button class="btn" id="trayToggle" data-enabled="true" onclick="toggleSetting('run_in_background')">[ ON ]</button>
+        </div>
+        <div class="toggle-line">
+          <span>Start Automatically with Windows</span>
+          <button class="btn" id="startToggle" data-enabled="false" onclick="toggleSetting('auto_start_os')">[ OFF ]</button>
+        </div>
+        <div class="toggle-line">
+          <span>System-Wide Tracker &amp; Telemetry Blocking</span>
+          <button class="btn" id="fullShieldBtn" data-enabled="false" onclick="toggleFullShield()">[ OFF ]</button>
+        </div>
+        <div class="toggle-line">
+          <span>Update Open-Source 50K+ Blocklist</span>
+          <button class="btn-ghost" id="blocklistBtn" onclick="updateBlocklist()">UPDATE BLOCKLIST (250K+)</button>
+        </div>
+        <div class="log" id="fullShieldMsg">DISABLED</div>
+        <div class="log" id="shieldMetrics">Checked: 0 | Blocked: 0 | Last: none</div>
+        <div class="log">Browser DoH, VPN tunnels, and QUIC/HTTP3 paths that bypass the system PAC can avoid filtering. The local filter sees connection hostnames only and does not decrypt TLS.</div>
+        <div class="row">
+          <button class="btn-ghost" onclick="clearTrackerCounters()">CLEAR COUNTERS</button>
+          <button class="btn-ghost" onclick="exportBlockedLog()">EXPORT BLOCKED LOG</button>
+        </div>
+        <div class="toggle-line">
+          <span>GAMING MODE (Pause ENC Mining &amp; Chaff)</span>
+          <button class="btn" id="gamingBtn" data-enabled="false" onclick="toggleGaming()">[ OFF ]</button>
+        </div>
+        <div class="toggle-line">
+          <span>Auto Detect Heavy Game Processes</span>
+          <button class="btn" id="autoGameToggle" data-enabled="false" onclick="toggleAutoGame()">[ OFF ]</button>
+        </div>
+        <div class="log" id="overheadLog">DE CPU: 0% | DE RAM: 0 MB</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+function toggleSetting(name) {
+  if (settingsPending || shieldTogglePending) return;
+  settingsPending = true;
+  document.getElementById('trayToggle').disabled = true;
+  document.getElementById('startToggle').disabled = true;
+  const cfg = window.__lastState ? window.__lastState.cfg : {};
+  const current = cfg[name] === true;
+  const next = Object.assign({}, cfg, { [name]: !current });
+  sendCmd({ cmd: 'update_cfg', ...next });
+}
+
+function copyAddress() {
+  const address = document.getElementById('walletAddr').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(address);
+}
+
+function createBounty() {
+  sendCmd({ cmd: 'create_bounty', category: 'Telemetry Anonymization Verification', reward: 25000 });
+}
+
+function toggleNebulaStealth() { sendCmd({ cmd: 'toggle_nebula_stealth' }); }
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function sendCmd(obj) {
+  try {
+    if (window.ipc) {
+      window.ipc.postMessage(JSON.stringify(obj));
+    }
+  } catch (_) {
+    setTimeout(() => sendCmd(obj), 50);
+  }
+}
+
+  function exploreLedger(query) {
+    sendCmd({ cmd: 'explore', query: query === undefined ? document.getElementById('explorerQuery').value : query });
+  }
+
+  function toggleMiner() {
+    const button = document.getElementById('minerBtn');
+    if (button.dataset.status === 'stopping') return;
+    const running = button.dataset.running === 'true';
+    sendCmd({ cmd: running ? 'stop_miner' : 'start_miner' });
+  }
+
+  function applyMinerConfig() {
+    const preset = document.getElementById('minerPreset').value;
+    const workerCap = Number.parseInt(document.getElementById('minerWorkerCap').value || '1', 10);
+    if (!Number.isInteger(workerCap) || workerCap < 1 || workerCap > 8) return;
+    sendCmd({ cmd: 'set_miner_config', preset, worker_cap: workerCap });
+  }
+
+  function toggleFullShield() {
+    if (shieldTogglePending || settingsPending) return;
+    shieldTogglePending = true;
+    const button = document.getElementById('fullShieldBtn');
+    button.disabled = true;
+    button.textContent = 'APPLYING...';
+    const enabled = document.getElementById('fullShieldBtn').dataset.enabled === 'true';
+    sendCmd({ cmd: enabled ? 'disable_full_shield' : 'enable_full_shield' });
+  }
+
+  function restoreNetworkDefaults() {
+    if (shieldTogglePending || settingsPending) return;
+    shieldTogglePending = true;
+    const button = document.getElementById('fullShieldBtn');
+    button.disabled = true;
+    button.textContent = 'RESTORING...';
+    sendCmd({ cmd: 'restore_network_defaults' });
+  }
+
+  function updateBlocklist() {
+    sendCmd({ cmd: 'update_blocklist' });
+  }
+
+  function toggleGaming() {
+    sendCmd({ cmd: 'toggle_gaming_mode' });
+  }
+
+  function toggleDecoy() {
+    sendCmd({ cmd: 'toggle_decoy' });
+  }
+
+  function toggleChaff() {
+    sendCmd({ cmd: 'toggle_chaff' });
+  }
+
+  function toggleAutoGame() {
+    sendCmd({ cmd: 'toggle_auto_game' });
+  }
+
+  function scanThreatFolder() {
+    sendCmd({ cmd: 'scan_folder', path: document.getElementById('threatFolder').value });
+  }
+
+  function scanDownloads() {
+    sendCmd({ cmd: 'scan_downloads' });
+  }
+
+  function auditPorts() {
+    sendCmd({ cmd: 'audit_ports' });
+  }
+
+  function blockPort() {
+    sendCmd({ cmd: 'block_port', port: parseInt(document.getElementById('blockPortValue').value || '0', 10) });
+  }
+
+function pickFile(targetId) {
+  sendCmd({ cmd: 'pick_file', target: targetId });
+}
+
+function clearTrackerCounters() {
+  sendCmd({ cmd: 'clear_tracker_counters' });
+}
+
+function exportBlockedLog() {
+  sendCmd({ cmd: 'export_blocked_log' });
+}
+
+function lockZo() {
+  sendCmd({
+    cmd: 'lock_zo',
+    path: document.getElementById('targetFile').value,
+    pass: document.getElementById('vaultPass').value,
+    pay_addr: document.getElementById('payAddr').value,
+    amount: parseInt(document.getElementById('payAmount').value || '0', 10)
+  });
+}
+
+function unlockZo() {
+  sendCmd({
+    cmd: 'unlock_zo',
+    path: document.getElementById('targetFile').value,
+    pass: document.getElementById('vaultPass').value
+  });
+}
+
+function signProof() {
+  sendCmd({ cmd: 'sign_proof', path: document.getElementById('proofFile').value });
+}
+
+function verifyProof() {
+  sendCmd({ cmd: 'verify_proof', path: document.getElementById('proofFile').value });
+}
+
+function scanFile() {
+  sendCmd({ cmd: 'scan_file', path: document.getElementById('scanFile').value });
+}
+
+function recoverWallet() {
+  sendCmd({ cmd: 'recover_wallet', words: document.getElementById('recoverWords').value });
+}
+
+function sendEnc() {
+  sendCmd({
+    cmd: 'send_tx',
+    to: document.getElementById('sendTo').value,
+    bits: parseInt(document.getElementById('sendBits').value || '0', 10)
+  });
+}
+
+function pushCfg() {
+  const cfg = window.__lastState ? window.__lastState.cfg : {};
+  sendCmd({
+    cmd: 'update_cfg',
+    shield_active: cfg.shield_active !== false,
+    anti_tracking_all: cfg.anti_tracking_all !== false,
+    anti_malware_guard: cfg.anti_malware_guard !== false,
+    decoy_sandbox: cfg.decoy_sandbox !== false,
+    game_low_latency_lane: cfg.game_low_latency_lane !== false,
+    run_in_background: document.getElementById('cfgBg').checked,
+    auto_start_os: document.getElementById('cfgAuto').checked
+  });
+}
+
+let chartTimeframe = 1;
+let chartZoom = 0;
+let chartCandles = [];
+let chartPaused = false;
+let chartIndicator = false;
+let chartSamplePending = false;
+let chartSampleTimeout = null;
+let settingsPending = false;
+let shieldTogglePending = false;
+
+function mergeChartSeries(incoming) {
+  const byTimestamp = new Map();
+  for (const candle of chartCandles) byTimestamp.set(candle.ts, candle);
+  for (const candle of (incoming || [])) byTimestamp.set(candle.ts, candle);
+  chartCandles = [...byTimestamp.values()].sort((a, b) => a.ts - b.ts).slice(-48);
+}
+window.settingsUpdateComplete = function() {
+  settingsPending = false;
+  document.getElementById('trayToggle').disabled = false;
+  document.getElementById('startToggle').disabled = false;
+};
+window.shieldToggleComplete = function() { shieldTogglePending = false; };
+
+function setTimeframe(seconds) {
+  chartTimeframe = seconds;
+  drawCandles(chartCandles);
+}
+
+function zoomChart(direction) {
+  chartZoom = Math.max(-8, Math.min(8, chartZoom + direction));
+  drawCandles(chartCandles);
+}
+
+function resetChart() {
+  chartTimeframe = 1;
+  chartZoom = 0;
+  drawCandles(chartCandles);
+}
+
+function toggleChartIndicator() {
+  chartIndicator = !chartIndicator;
+  document.getElementById('chartIndicatorBtn').textContent = 'MA: ' + (chartIndicator ? 'ON' : 'OFF');
+  drawCandles(chartCandles);
+}
+
+function toggleChartPause() {
+  chartPaused = !chartPaused;
+  document.getElementById('chartPauseBtn').textContent = chartPaused ? 'RESUME CHART' : 'PAUSE CHART';
+  if (!chartPaused) drawCandles(chartCandles);
+}
+
+function refreshChart() {
+  if (chartSamplePending) return;
+  chartSamplePending = true;
+  document.getElementById('chartRefreshBtn').disabled = true;
+  document.getElementById('scanSocketsBtn').disabled = true;
+  clearTimeout(chartSampleTimeout);
+  chartSampleTimeout = setTimeout(() => window.chartSampleComplete(), 10000);
+  sendCmd({ cmd: 'tick_now' });
+  if (!chartPaused) drawCandles(chartCandles);
+}
+
+window.chartSampleComplete = function() {
+  chartSamplePending = false;
+  clearTimeout(chartSampleTimeout);
+  const refresh = document.getElementById('chartRefreshBtn');
+  const scan = document.getElementById('scanSocketsBtn');
+  if (refresh) refresh.disabled = false;
+  if (scan) scan.disabled = false;
+};
+function scanSocketsNow() { refreshChart(); }
+
+function aggregateCandles(candles, seconds) {
+  if (seconds <= 1) return candles;
+  const buckets = new Map();
+  for (const candle of candles) {
+    const bucketTs = Math.floor(candle.ts / seconds) * seconds;
+    let group = buckets.get(bucketTs);
+    if (!group) {
+      group = { ts: bucketTs, open: candle.open, high: candle.high, low: candle.low,
+        close: candle.close, volume: candle.volume || 0, source: candle.source || 'fallback',
+        active_connections: candle.active_connections || 0, udp: candle.udp || 0,
+        tracker_hits: candle.tracker_hits || 0, decoys_sent: candle.decoys_sent || 0 };
+      buckets.set(bucketTs, group);
+    } else {
+      group.high = Math.max(group.high, candle.high);
+      group.low = Math.min(group.low, candle.low);
+      group.close = candle.close;
+      group.volume += candle.volume || 0;
+      group.active_connections = candle.active_connections || 0;
+      group.udp = candle.udp || 0;
+      group.tracker_hits += candle.tracker_hits || 0;
+      group.decoys_sent = candle.decoys_sent || 0;
+      if (group.source !== (candle.source || 'fallback')) group.source = 'mixed';
+    }
+  }
+  return [...buckets.values()].sort((a, b) => a.ts - b.ts);
+}
+
+function drawCandles(candles) {
+  chartCandles = candles || [];
+  const source = aggregateCandles(chartCandles, chartTimeframe);
+  const visible = Math.max(8, Math.min(source.length, 48 - chartZoom * 3));
+  const shown = source.slice(-visible);
+  const cv = document.getElementById('candleCanvas');
+  const rect = cv.getBoundingClientRect();
+  const width = Math.max(320, rect.width);
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.floor(width * dpr);
+  cv.height = Math.floor(260 * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, width, 260);
+
+  ctx.strokeStyle = '#222222';
+  for (let y = 30; y < 218; y += 38) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+
+  const sourceLabel = document.getElementById('chartSourceLabel');
+  if (!shown.length) {
+    sourceLabel.textContent = 'NO BACKEND CANDLES AVAILABLE';
+    ctx.fillStyle = '#aaaaaa'; ctx.fillText('No chart data', 12, 24);
+    document.getElementById('chartTooltip').style.display = 'none';
+    return;
+  }
+  const sourceKinds = [...new Set(shown.map(c => c.source || 'fallback'))];
+  sourceLabel.textContent = sourceKinds.includes('simulated')
+    ? 'SIMULATED STARTUP CANDLES + ' + sourceKinds.filter(s => s !== 'simulated').join('/').toUpperCase() + ' BACKEND SAMPLES'
+    : sourceKinds.map(s => s.toUpperCase()).join('/') + ' BACKEND SAMPLES';
+  const step = width / shown.length;
+  const minValue = Math.min(...shown.map(c => c.low));
+  const maxValue = Math.max(...shown.map(c => c.high));
+  const valueRange = Math.max(1, maxValue - minValue);
+  const scoreY = value => 208 - ((value - minValue) / valueRange) * 180;
+  const maxVolume = Math.max(1, ...shown.map(c => c.volume || 0));
+  shown.forEach((c, i) => {
+    const x = i * step + step * 0.25;
+    const w = Math.max(4, step * 0.5);
+    const yHigh = scoreY(c.high);
+    const yLow = scoreY(c.low);
+    const yOpen = scoreY(c.open);
+    const yClose = scoreY(c.close);
+
+    const simulated = c.source === 'simulated';
+    ctx.strokeStyle = simulated ? '#777777' : (c.green ? '#00ff66' : '#ff3b3b');
+    ctx.fillStyle = simulated ? '#777777' : (c.green ? '#00ff66' : '#ff3b3b');
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, yHigh);
+    ctx.lineTo(x + w / 2, yLow);
+    ctx.stroke();
+
+    const top = Math.min(yOpen, yClose);
+    const h = Math.max(3, Math.abs(yClose - yOpen));
+    ctx.fillRect(x, top, w, h);
+
+    const volumeHeight = ((c.volume || 0) / maxVolume) * 32;
+    ctx.globalAlpha = 0.65;
+    ctx.fillRect(x, 258 - volumeHeight, w, volumeHeight);
+    ctx.globalAlpha = 1;
+  });
+
+  if (chartIndicator && shown.length > 1) {
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath();
+    shown.forEach((c, i) => {
+      const start = Math.max(0, i - 4);
+      const values = shown.slice(start, i + 1).map(item => item.close);
+      const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+      const x = i * step + step / 2;
+      if (i === 0) ctx.moveTo(x, scoreY(average)); else ctx.lineTo(x, scoreY(average));
+    });
+    ctx.stroke();
+  }
+
+  const tooltip = document.getElementById('chartTooltip');
+  cv.onmousemove = function(ev) {
+    const box = cv.getBoundingClientRect();
+    const index = Math.floor((ev.clientX - box.left) / step);
+    const candle = shown[index];
+    if (!candle) {
+      tooltip.style.display = 'none';
+      return;
+    }
+    tooltip.style.display = 'block';
+    tooltip.style.left = (ev.clientX + 12) + 'px';
+    tooltip.style.top = (ev.clientY + 12) + 'px';
+    tooltip.innerHTML =
+      'Timestamp: ' + new Date(candle.ts * 1000).toLocaleString() + '<br>' +
+      'Source: ' + (candle.source || 'fallback').toUpperCase() + '<br>' +
+      'Security Score OHLC: ' + candle.open + ' / ' + candle.high + ' / ' + candle.low + ' / ' + candle.close + '<br>' +
+      'Activity Volume: ' + (candle.volume || 0) + '<br>' +
+      'Active Connections: ' + (candle.active_connections || 0) + '<br>' +
+      'UDP: ' + (candle.udp || 0) + '<br>' +
+      'Tracker Hits: ' + (candle.tracker_hits || 0) + '<br>' +
+      'Decoys Sent: ' + (candle.decoys_sent || 0);
+  };
+  cv.onmouseleave = function() { tooltip.style.display = 'none'; };
+}
+
+window.__renderStateCore = function(st) {
+  window.__lastState = st;
+  document.getElementById('statTrackers').textContent = (st.blocklist_count || 0) + '+';
+  document.getElementById('statHits').textContent = st.tracker_hits_today;
+  document.getElementById('statIntrusions').textContent = st.active_connections;
+  document.getElementById('statShield').textContent = st.full_shield_msg;
+  document.getElementById('statDecoy').textContent = st.decoy_traps;
+  document.getElementById('btnShield').textContent = st.cfg.shield_active ? 'PAUSE MONITOR' : 'RESUME MONITOR';
+  const minerBtn = document.getElementById('minerBtn');
+  const minerStatus = st.miner_status || (st.miner_running ? 'running' : 'idle');
+  const minerBusy = minerStatus === 'running' || minerStatus === 'starting';
+  minerBtn.dataset.status = minerStatus === 'stopping' ? 'stopping' : minerStatus;
+  minerBtn.dataset.running = minerBusy ? 'true' : 'false';
+  minerBtn.disabled = minerStatus === 'stopping';
+  minerBtn.textContent = minerStatus === 'stopping' ? 'STOPPING…' : (minerBusy ? 'STOP MINER' : 'START MINER');
+  document.getElementById('hashRate').textContent = st.hash_rate + ' H/s';
+  document.getElementById('minerLiveStatus').textContent =
+    minerStatus.toUpperCase() + ' | ' + (st.hash_attempts || 0).toLocaleString() +
+    ' HASH ATTEMPTS | ' + (st.miner_workers || 1) + ' WORKERS';
+  const presetSelect = document.getElementById('minerPreset');
+  if (st.miner_preset && presetSelect.value !== st.miner_preset) presetSelect.value = st.miner_preset;
+  const capInput = document.getElementById('minerWorkerCap');
+  if (document.activeElement !== capInput) capInput.value = st.miner_worker_cap || 1;
+  capInput.max = st.max_worker_cap || 8;
+  document.getElementById('currentDifficulty').textContent = st.difficulty + ' leading zero bits';
+  const fullBtn = document.getElementById('fullShieldBtn');
+  fullBtn.dataset.enabled = st.full_shield_enabled ? 'true' : 'false';
+  fullBtn.disabled = shieldTogglePending;
+  fullBtn.textContent = st.full_shield_enabled ? '[ ON ]' : '[ OFF ]';
+  document.getElementById('fullShieldMsg').textContent = st.full_shield_msg;
+  const lastBlocked = st.last_blocked_domain
+    ? st.last_blocked_domain + ' (' + (st.last_blocked_category || 'tracker') + ')'
+    : 'none';
+  document.getElementById('shieldMetrics').textContent =
+    'Status: ' + (st.shield_status || 'disabled') + ' | Checked: ' + (st.total_checked || 0) +
+    ' | Blocked: ' + (st.blocked_trackers || 0) + ' | Last: ' + lastBlocked;
+  document.getElementById('coverageLog').textContent =
+    'Blocked Trackers: ' + st.tracker_hits_today +
+    ' | Decoy Responses: ' + st.decoy_traps +
+    ' | Active Protection Coverage: Browsers, Apps & Games';
+  const decisions = st.recent_decisions || [];
+  document.getElementById('decisionLog').textContent = decisions.length
+    ? decisions.map(e => new Date(e.ts * 1000).toLocaleTimeString() + ' | ' + e.decision + ' | ' + e.category + ' | ' + e.domain + ' | ' + e.reason).join('\n')
+    : 'No local sinkhole decisions recorded.';
+  const nebulaBtn = document.getElementById('nebulaStealthBtn');
+  nebulaBtn.dataset.enabled = (st.decoy_enabled && st.chaff_enabled) ? 'true' : 'false';
+  nebulaBtn.textContent = (st.decoy_enabled && st.chaff_enabled) ? '[ ON ]' : '[ OFF ]';
+  document.getElementById('gamingBtn').dataset.enabled = st.gaming_mode ? 'true' : 'false';
+  document.getElementById('gamingBtn').textContent = st.gaming_mode ? '[ ON ]' : '[ OFF ]';
+  document.getElementById('autoGameToggle').dataset.enabled = st.auto_detect_games ? 'true' : 'false';
+  document.getElementById('autoGameToggle').textContent = st.auto_detect_games ? '[ ON ]' : '[ OFF ]';
+  document.getElementById('trayToggle').dataset.enabled = st.cfg.run_in_background ? 'true' : 'false';
+  document.getElementById('trayToggle').textContent = st.cfg.run_in_background ? '[ ON ]' : '[ OFF ]';
+  document.getElementById('startToggle').dataset.enabled = st.cfg.auto_start_os ? 'true' : 'false';
+  document.getElementById('startToggle').textContent = st.cfg.auto_start_os ? '[ ON ]' : '[ OFF ]';
+  document.getElementById('decoyBtn').dataset.enabled = st.decoy_enabled ? 'true' : 'false';
+  document.getElementById('decoyBtn').textContent = st.decoy_enabled ? 'DISABLE DECOY SINKHOLE' : 'ENABLE DECOY SINKHOLE';
+  document.getElementById('chaffBtn').dataset.enabled = st.chaff_enabled ? 'true' : 'false';
+  document.getElementById('chaffBtn').textContent = st.chaff_enabled ? 'DISABLE CHAFF' : 'ENABLE CHAFF';
+  document.getElementById('overheadLog').textContent = 'DE CPU: ' + st.cpu_overhead.toFixed(2) + '% | DE RAM: ' + st.ram_overhead_mb.toFixed(1) + ' MB';
+
+  document.getElementById('sideStatus').textContent =
+    'PEERS: ' + st.active_peers + '\n' +
+    'HEIGHT: ' + st.height + '\n' +
+    'DES: ' + (st.cfg.shield_active ? 'ACTIVE' : 'PAUSED') + '\n' +
+    'RPC: ' + (st.rpc_status || 'starting') + '\n' +
+    'P2P: ' + (st.p2p_status || 'starting');
+
+  document.getElementById('balEnc').textContent = (st.balance_bits / 100000000).toFixed(8) + ' ENC';
+  document.getElementById('balBits').textContent = st.balance_bits + ' Bits';
+  document.getElementById('supInfo').textContent = st.minted_bits + ' / ' + st.burned_bits + ' Bits';
+  document.getElementById('blkHeight').textContent = st.height;
+  document.getElementById('walletAddr').textContent = st.wallet_address || st.address;
+  document.getElementById('walletSeed').textContent = 'SEED: ' + (st.recovery_seed || st.mnemonic || []).join(' ');
+
+  document.getElementById('eventLog').textContent = st.events.map(e => '> ' + e).join('\n');
+  if (st.vault_msg) document.getElementById('vaultLog').textContent = st.vault_msg;
+  if (st.scan_msg) document.getElementById('scanLog').textContent = st.scan_msg;
+  if (st.chain_msg) document.getElementById('chainLog').textContent = st.chain_msg;
+  if (st.wallet_msg) document.getElementById('walletLog').textContent = st.wallet_msg;
+
+  const bDiv = document.getElementById('bountyList');
+  bDiv.innerHTML = st.bounties.map(b =>
+    '<div class="toggle-line">' +
+      '<div><b>' + b.id + '</b> — ' + b.category + ' (' + b.reward_bits + ' Bits)</div>' +
+      (b.claimed
+        ? '<span>SETTLED</span>'
+        : '<button class="btn" onclick="sendCmd({cmd:\'claim_bounty\',id:\'' + b.id + '\',path:document.getElementById(\'bountyArtifact\').value})">ACCEPT &amp; SEAL .ZO</button>') +
+    '</div>'
+  ).join('');
+
+  mergeChartSeries(st.candles || []);
+  if (!chartPaused) drawCandles(chartCandles);
+};
+
+window.renderState = window.__renderStateCore;
+window.__applyState = function(st) {
+  window.__lastState = st;
+  const safe = (id, fn) => {
+    try {
+      fn(document.getElementById(id));
+    } catch (_) {}
+  };
+  safe('walletAddr', el => el.textContent = st.wallet_address || st.address);
+  safe('walletSeed', el => el.textContent = 'SEED: ' + (st.recovery_seed || st.mnemonic || []).join(' '));
+  mergeChartSeries(st.candles || []);
+  if (!chartPaused) safe('candleCanvas', () => drawCandles(chartCandles));
+  safe('blocklistCount', el => el.textContent = st.blocklist_count || 0);
+  safe('fullShieldBtn', el => {
+    el.dataset.enabled = st.full_shield_enabled ? 'true' : 'false';
+    el.textContent = st.full_shield_enabled ? '[ ON ]' : '[ OFF ]';
+  });
+  safe('nebulaStealthBtn', el => {
+    const enabled = st.decoy_enabled && st.chaff_enabled;
+    el.dataset.enabled = enabled ? 'true' : 'false';
+    el.textContent = enabled ? '[ ON ]' : '[ OFF ]';
+  });
+  safe('gamingBtn', el => {
+    el.dataset.enabled = st.gaming_mode ? 'true' : 'false';
+    el.textContent = st.gaming_mode ? '[ ON ]' : '[ OFF ]';
+  });
+  try {
+    window.__renderStateCore(st);
+  } catch (_) {}
+};
+
+window.renderExplorer = function(result) {
+  const log = document.getElementById('explorerLog');
+  if (result.kind === 'recent') {
+    log.innerHTML = result.recent.map(b =>
+      'HEIGHT ' + b.height + ' | HASH ' + b.hash + ' | MINER ' + b.miner + ' | TX ' + b.tx_count + ' | CONFIRMATIONS ' + b.confirmations
+    ).join('<br>');
+  } else if (result.kind === 'address') {
+    log.innerHTML = 'ADDRESS ' + result.query + '<br>BALANCE ' + result.balance_bits + ' BITS<br>' +
+      result.history.map(t =>
+        'HEIGHT ' + t.height + ' | ' + t.from + ' -> ' + t.to + ' | ' + t.amount_bits + ' BITS | CONFIRMATIONS ' + t.confirmations
+      ).join('<br>');
+  } else if (result.kind === 'block') {
+    log.innerHTML = 'BLOCK ' + result.hash + '<br>HEIGHT ' + result.height + ' | MINER ' + result.miner + ' | TX ' + result.tx_count + ' | CONFIRMATIONS ' + result.confirmations;
+  } else {
+    log.textContent = 'NOT FOUND: ' + result.query;
+  }
+};
+
+window.renderThreat = function(result) {
+  const log = document.getElementById('threatLog');
+  if (result.kind === 'folder') {
+    log.innerHTML = result.findings.length ? result.findings.join('<br>') : 'NO HIGH-RISK INDICATORS FOUND.';
+  } else if (result.kind === 'ports') {
+    log.innerHTML = result.findings.length ? result.findings.join('<br>') : 'NO RISKY EXPOSED PORTS FOUND.';
+  } else {
+    log.textContent = result.ok ? 'FIREWALL RULE ADDED.' : 'FIREWALL ERROR: ' + (result.error || 'UNKNOWN');
+  }
+};
+
+window.setPickedPath = function(targetId, path) {
+  const el = document.getElementById(targetId);
+  if (el && path) el.value = path;
+};
+
+let syncPending = false;
+let syncRetryTimer = null;
+window.requestStateSync = function() {
+  if (syncPending) return;
+  syncPending = true;
+  sendCmd({ cmd: 'sync' });
+  clearTimeout(syncRetryTimer);
+  syncRetryTimer = setTimeout(() => { syncPending = false; }, 10000);
+};
+const renderStateWithSyncAck = window.renderState;
+window.renderState = function(st) {
+  syncPending = false;
+  clearTimeout(syncRetryTimer);
+  renderStateWithSyncAck(st);
+};
+setInterval(() => window.requestStateSync(), 2000);
+document.addEventListener('DOMContentLoaded', () => {
+  drawCandles([]);
+  setTimeout(() => sendCmd({ cmd: 'get_state' }), 50);
+});
+</script>
+</body>
+</html>

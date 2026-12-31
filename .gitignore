@@ -1,0 +1,25 @@
+# Rust build output
+/target/
+/target-*/
+
+# Local runtime state and recovery material
+wallet.json
+enc_wallet.json
+enc_ledger.json
+enc_peers.json
+enc_banned_peers.json
+de_config.json
+de_proxy_backup.json
+de_data/
+*.wallet
+*.seed
+*.mnemonic
+
+# Atomic-write and backup leftovers
+*.tmp
+*.bak
+
+# Local blocklists and accidental shell output
+master_blocklist.txt
+des_blocklist.txt
+$null

@@ -1,0 +1,31 @@
+[package]
+name = "data-encryption"
+version = "1.0.0"
+edition = "2021"
+authors = ["Ahmad Omar Saeed Abdelrazzaq"]
+description = "Sovereign DES shield, ZeroOne (.zo) post-quantum vault, and ENC Layer-1 node."
+license = "Apache-2.0"
+
+[dependencies]
+sha2 = "0.10"
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+chacha20poly1305 = "0.10"
+x25519-dalek = { version = "2.0", features = ["static_secrets"] }
+zeroize = { version = "1.7", features = ["derive"] }
+rand = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+hex = "0.4"
+tao = "0.30"
+wry = "0.47"
+tray-icon = "0.19"
+rfd = "0.15"
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_UI_Shell"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+ctrlc = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
