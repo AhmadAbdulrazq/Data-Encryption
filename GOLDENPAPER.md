@@ -1,6 +1,6 @@
 # DE (Data Encryption): A Sovereign Single-Binary Architecture for Endpoint Defense, Authenticated Object Containers, and Deterministic Layer-1 Settlement
 
-**Author:** Ahmad Omar Saeed Abdelrazzaq  
+**Author:** Ahmad Abdelrazzaq  
 **Version:** 1.0.0  
 **Repository:** `github.com/AhmadAbdulrazq/Data-Encryption`  
 **License:** Apache-2.0  
