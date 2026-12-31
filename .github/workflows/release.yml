@@ -27,7 +27,7 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          key: windows-msvc-${{ hashFiles('Cargo.lock') }}
+          shared-key: windows-msvc
 
       - name: Check and test
         run: |
